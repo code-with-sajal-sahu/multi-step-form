@@ -1,17 +1,31 @@
-import type { StepperItemProps } from "@/types/stepper.types";
+import type { StepperItemProps } from "../../types/stepper.types";
 
-const StepperItem = ({ step, index, activeStep }: StepperItemProps) => {
+interface ExtendedStepperItemProps extends StepperItemProps {
+  onStepClick?: () => void;
+  disabled?: boolean;
+}
+
+const StepperItem = ({
+  step,
+  index,
+  activeStep,
+  onStepClick,
+  disabled = false,
+}: ExtendedStepperItemProps) => {
   const isCompleted = index < activeStep;
   const isActive = index === activeStep;
 
   return (
-    <div className="flex items-start gap-3">
-      {/* Step Indicator */}
+    <button
+      type="button"
+      disabled={disabled || isActive}
+      onClick={onStepClick}
+      className="flex w-full items-start gap-3 text-left disabled:cursor-default"
+    >
       <div
         className={`
           flex h-9 w-9 shrink-0 items-center justify-center
           rounded-full border-2 text-sm font-semibold
-          transition-all duration-200
 
           ${
             isCompleted
@@ -25,7 +39,6 @@ const StepperItem = ({ step, index, activeStep }: StepperItemProps) => {
         {isCompleted ? "✓" : index + 1}
       </div>
 
-      {/* Step Information */}
       <div className="flex flex-col gap-1">
         <p
           className={`text-sm font-semibold ${
@@ -41,7 +54,7 @@ const StepperItem = ({ step, index, activeStep }: StepperItemProps) => {
 
         <p className="text-xs text-slate-500">{step.description}</p>
       </div>
-    </div>
+    </button>
   );
 };
 
