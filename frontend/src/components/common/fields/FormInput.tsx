@@ -40,7 +40,15 @@ const FormInput = ({
         type={type}
         placeholder={placeholder}
         disabled={disabled}
-        {...register(name)}
+        {...register(name, {
+          setValueAs: (value) => {
+            if (type === "number") {
+              return value === "" ? undefined : Number(value);
+            }
+
+            return value;
+          },
+        })}
         className={`
           w-full rounded-lg border px-3 py-2.5
           text-sm outline-none transition

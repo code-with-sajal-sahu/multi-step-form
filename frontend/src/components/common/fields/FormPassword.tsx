@@ -3,8 +3,10 @@ import { Eye, EyeOff } from "lucide-react";
 import { useFormContext } from "react-hook-form";
 import type { BaseFieldProps } from "./types";
 
-
-const FormPassword = ({ name, label, required = false }: BaseFieldProps) => {
+interface FormPasswordProps extends BaseFieldProps {
+  placeholder?: string;
+}
+const FormPassword = ({ name, label, required = false, placeholder }: FormPasswordProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const {
     register,
@@ -24,6 +26,7 @@ const FormPassword = ({ name, label, required = false }: BaseFieldProps) => {
         <input
           id={name}
           type={showPassword ? "text" : "password"}
+          placeholder={placeholder}
           {...register(name)}
           className="w-full rounded-lg border border-slate-300 p-3 pr-12 text-sm outline-none focus:border-blue-500"
         />
