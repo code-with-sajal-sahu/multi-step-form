@@ -15,12 +15,6 @@ const StepperNavigation = ({
 }: StepperNavigationProps) => {
   const isFirstStep = activeStep === 0;
   const isLastStep = activeStep === totalSteps - 1;
-  console.log("Outer log: ", {
-    activeStep,
-    totalSteps,
-    isFirstStep,
-    isLastStep,
-  });
   return (
     <div className="flex items-center justify-between border-t border-slate-200 pt-5">
       <button
@@ -34,7 +28,12 @@ const StepperNavigation = ({
 
       <button
         type={isLastStep ? "submit" : "button"}
-        onClick={isLastStep ? undefined : onNext}
+        onClick={(e) => {
+          if (!isLastStep) {
+            onNext();
+            e.preventDefault();
+          }
+        }}
         disabled={isSubmitting}
         className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white"
       >
