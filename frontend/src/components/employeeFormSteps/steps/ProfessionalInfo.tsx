@@ -1,4 +1,5 @@
-import { useFormContext, useFieldArray } from "react-hook-form";
+import { useEffect } from "react";
+import { useFormContext, useFieldArray, useWatch } from "react-hook-form";
 
 import type { EmployeeFormData } from "../../../schemas/employee.schema";
 
@@ -19,9 +20,16 @@ const departmentOptions = [
 ];
 
 const ProfessionalInfo = () => {
-  const { control, watch } = useFormContext<EmployeeFormData>();
+  const {
+    control,
+    setValue,
+    formState: { errors },
+  } = useFormContext<EmployeeFormData>();
 
-  const employmentStatus = watch("employmentStatus");
+  const employmentStatus = useWatch({
+    control,
+    name: "employmentStatus",
+  });
 
   const {
     fields: educationFields,
@@ -40,6 +48,15 @@ const ProfessionalInfo = () => {
     control,
     name: "experience",
   });
+
+  useEffect(() => {
+    if (employmentStatus !== "experienced") {
+      setValue("experience", [], {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+    }
+  }, [employmentStatus, setValue]);
 
   return (
     <div className="space-y-8">
@@ -168,6 +185,13 @@ const ProfessionalInfo = () => {
               + Add Experience
             </button>
           </div>
+          {(errors.experience?.root?.message || errors.experience?.message) && (
+            <p className="text-sm text-red-600">
+              {String(
+                errors.experience.root?.message || errors.experience.message,
+              )}
+            </p>
+          )}
 
           {experienceFields.map((field, index) => (
             <div

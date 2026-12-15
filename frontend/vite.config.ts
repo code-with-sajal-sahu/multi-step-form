@@ -4,6 +4,10 @@ import tailwindcss from '@tailwindcss/vite'
 import path from "path";
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    port: 5180,
+    
+  },
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',

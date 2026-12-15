@@ -23,89 +23,113 @@ const experienceSchema = z.object({
   endDate: z.string().optional(),
 });
 
-export const employeeSchema = z
-  .object({
-    // STEP 1: Personal Information
-    firstName: z.string().min(3, "Minimum 3 characters required"),
+export const employeeBaseSchema = z.object({
+  // STEP 1: Personal Information
+  firstName: z.string().min(3, "Minimum 3 characters required"),
 
-    lastName: z.string().min(1, "Last name is required"),
+  lastName: z.string().min(1, "Last name is required"),
 
-    email: z.string().email("Enter a valid email"),
+  email: z.string().email("Enter a valid email"),
 
-    phone: z
-      .string()
-      .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
+  phone: z
+    .string()
+    .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"),
 
-    dob: z.string().min(1, "Date of birth is required"),
+  dob: z.string().min(1, "Date of birth is required"),
 
-    gender: z.string().min(1, "Please select gender"),
+  gender: z.string().min(1, "Please select gender"),
 
-    // STEP 2: Address Information
-    address: z.string().min(1, "Address is required"),
+  // STEP 2: Address Information
+  address: z.string().min(1, "Address is required"),
 
-    country: z.string().min(1, "Country is required"),
+  country: z.string().min(1, "Country is required"),
 
-    state: z.string().min(1, "State is required"),
+  state: z.string().min(1, "State is required"),
 
-    city: z.string().min(1, "City is required"),
+  city: z.string().min(1, "City is required"),
 
-    pincode: z.string().regex(/^\d{6}$/, "Enter a valid 6-digit PIN code"),
+  pincode: z.string().regex(/^\d{6}$/, "Enter a valid 6-digit PIN code"),
 
-    // STEP 3: Professional Information
-    employmentStatus: z.string().min(1, "Select employment status"),
+  // STEP 3: Professional Information
+  employmentStatus: z.string().min(1, "Select employment status"),
 
-    department: z.string().min(1, "Select department"),
+  department: z.string().min(1, "Select department"),
 
-    totalExperience: z.string().min(1, "Experience is required"),
+  totalExperience: z.string().min(1, "Experience is required"),
 
-    education: z
-      .array(educationSchema)
-      .min(1, "Add at least one education qualification"),
+  education: z
+    .array(educationSchema)
+    .min(1, "Add at least one education qualification"),
 
-    experience: z.array(experienceSchema),
+  experience: z.array(experienceSchema),
 
-    // STEP 4: Additional Information
-    skills: z.array(z.string()).min(2, "Select at least two skills"),
+  // STEP 4: Additional Information
+  skills: z.array(z.string()).min(2, "Select at least two skills"),
 
-    portfolioUrl: z.string().url("Enter a valid URL").or(z.literal("")),
+  portfolioUrl: z.string().url("Enter a valid URL").or(z.literal("")),
 
-    bio: z.string().min(10, "Minimum 10 characters required"),
+  bio: z.string().min(10, "Minimum 10 characters required"),
 
-    // STEP 5: Documents
-    resume: z.custom<FileList>().optional(),
+  // STEP 5: Documents
+  // resume: z.custom<FileList>().optional(),
 
-    // resume: z
-    //   .custom<FileList>()
-    //   .refine(
-    //     (files) => files instanceof FileList && files.length > 0,
-    //     "Resume is required",
-    //   )
-    //   .refine(
-    //     (files) => files[0]?.size <= 5 * 1024 * 1024,
-    //     "Maximum file size is 5 MB",
-    //   )
-    //   .refine(
-    //     (files) =>
-    //       [".pdf", ".doc", ".docx"].some((extension) =>
-    //         files[0]?.name.toLowerCase().endsWith(extension),
-    //       ),
-    //     "Only PDF, DOC and DOCX files are allowed",
-    //   ),
+  resume: z
+    .custom<FileList>()
+    .refine(
+      (files) => files instanceof FileList && files.length > 0,
+      "Resume is required",
+    )
+    .refine(
+      (files) => files[0]?.size <= 5 * 1024 * 1024,
+      "Maximum file size is 5 MB",
+    )
+    .refine(
+      (files) =>
+        [".pdf", ".doc", ".docx"].some((extension) =>
+          files[0]?.name.toLowerCase().endsWith(extension),
+        ),
+      "Only PDF, DOC and DOCX files are allowed",
+    ),
 
-    // STEP 6: Account & Preferences
-    password: z.string().min(8, "Minimum 8 characters"),
+  // STEP 6: Account & Preferences
+  password: z.string().min(8, "Minimum 8 characters"),
 
-    confirmPassword: z.string(),
+  confirmPassword: z.string(),
 
-    emailNotifications: z.boolean(),
+  emailNotifications: z.boolean(),
 
-    terms: z
-      .boolean()
-      .refine((value) => value === true, "You must accept the terms"),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+  terms: z
+    .boolean()
+    .refine((value) => value === true, "You must accept the terms"),
+});
+
+// export const employeeSchema = employeeBaseSchema.refine(
+//   (data) => data.password === data.confirmPassword,
+//   {
+//     message: "Passwords do not match",
+//     path: ["confirmPassword"],
+//   },
+// );
+export const employeeSchema = employeeBaseSchema.superRefine(
+  (data, ctx) => {
+    if (
+      data.employmentStatus === "experienced" &&
+      data.experience.length === 0
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["experience"],
+        message: "Add at least one work experience",
+      });
+    }
+    if(data.password !== data.confirmPassword){
+      ctx.addIssue({
+        code: "custom",
+        path: ["confirmPassword"],
+        message: "Passwords do not match",
+      })
+    }
+  }
+);
 
 export type EmployeeFormData = z.infer<typeof employeeSchema>;

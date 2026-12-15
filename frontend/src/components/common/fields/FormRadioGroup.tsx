@@ -25,19 +25,21 @@ const FormRadioGroup = ({
         {label}
         {required && <span className="text-red-500"> *</span>}
       </p>
-      {options.map((option) => (
-        <label key={option.value} className="flex items-center gap-2 text-sm">
-          <input
-            type="radio"
-            value={option.value}
-            disabled={disabled}
-            {...register(name)}
-            className="accent-blue-600"
-          />
+      <div className="flex flex-wrap gap-4">
+        {options.map((option) => (
+          <label key={option.value} className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              value={option.value}
+              disabled={disabled}
+              {...register(name)}
+              className="accent-blue-600"
+            />
 
-          {option.label}
-        </label>
-      ))}
+            {option.label}
+          </label>
+        ))}
+      </div>
 
       {error && (
         <p className="text-xs text-red-500">{error.message as string}</p>

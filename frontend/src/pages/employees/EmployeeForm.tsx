@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import FormWrapper from "@/components/common/FormFieldWrapper";
@@ -14,14 +14,41 @@ import {
   employeeSchema,
   type EmployeeFormData,
 } from "@/schemas/employee.schema";
-import { AccountPreferences } from "@/components/employeeFormSteps/steps";
+import { stepSchemas } from "@/schemas/employeeFormSteps.schema";
 import EmployeeStepContent from "@/components/employeeFormSteps/EmployeeStepContent";
 
 const EmployeeForm = () => {
   const [activeStep, setActiveStep] = useState(0);
 
+  const stepResolver: Resolver<EmployeeFormData> = async (
+    values,
+    context,
+    options,
+  ) => {
+    const currentStep = activeStep;
+
+    const schema =
+      currentStep === 6 ? employeeSchema : stepSchemas[currentStep];
+
+    const resolver = zodResolver(
+      schema,
+    ) as unknown as Resolver<EmployeeFormData>;
+
+    const result = await resolver(values, context, options);
+
+    if (currentStep === 6) {
+      return result;
+    }
+
+    if (Object.keys(result.errors).length > 0) {
+      return { values: {}, errors: result.errors };
+    }
+
+    return { values, errors: {} };
+  };
+
   const methods = useForm<EmployeeFormData>({
-    resolver: zodResolver(employeeSchema),
+    resolver: stepResolver,
     defaultValues: employeeDefaultValues,
     mode: "onTouched",
     shouldUnregister: false,
@@ -103,19 +130,6 @@ const EmployeeForm = () => {
               />
 
               <div className="my-8">
-                {/* <h2 className="text-xl font-bold text-slate-800">
-                  {currentStep.title}
-                </h2>
-
-                <p className="mt-2 text-sm text-slate-500">
-                  {currentStep.description}
-                </p>
-
-                <div className="mt-8 min-h-60">
-                  <p className="text-sm text-slate-400">
-                    Step component will be integrated here.
-                  </p>
-                </div> */}
                 <EmployeeStepContent
                   activeStep={activeStep}
                   onEditStep={handleEditStep}
