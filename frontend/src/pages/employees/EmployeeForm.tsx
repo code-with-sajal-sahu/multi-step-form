@@ -6,6 +6,7 @@ import FormWrapper from "@/components/common/FormFieldWrapper";
 import Stepper from "@/components/stepper/Stepper";
 import StepperProgress from "@/components/stepper/StepperProgress";
 import StepperNavigation from "@/components/stepper/StepperNavigation";
+import EmployeeStepContent from "@/components/employeeFormSteps/EmployeeStepContent";
 
 import { employeeFormSteps } from "@/config/employeeFormSteps";
 import { employeeDefaultValues } from "@/config/employeeDefaultValues";
@@ -15,7 +16,9 @@ import {
   type EmployeeFormData,
 } from "@/schemas/employee.schema";
 import { stepSchemas } from "@/schemas/employeeFormSteps.schema";
-import EmployeeStepContent from "@/components/employeeFormSteps/EmployeeStepContent";
+import { registerEmployee } from "@/services/employee.service";
+import axios from "axios";
+import { toast } from "sonner";
 
 const EmployeeForm = () => {
   const [activeStep, setActiveStep] = useState(0);
@@ -86,13 +89,24 @@ const EmployeeForm = () => {
   // Final submission.
   const onSubmit = async (data: EmployeeFormData) => {
     try {
-      console.log("Complete employee form:", data);
+      const response = await registerEmployee(data);
 
-      // API integration will be implemented later.
+      console.log("Registration successful:", response);
 
-      alert("Employee onboarding completed successfully!");
+      toast.success(response.message);
     } catch (error) {
-      console.error("Form submission failed:", error);
+      if (axios.isAxiosError(error)) {
+        const message =
+          error.response?.data?.message ||
+          "Something went wrong. Please try again.";
+
+        toast.error(message);
+
+        console.error("API Error:", error.response?.data);
+      } else {
+        console.error("Unexpected error:", error);
+        toast.error("An unexpected error occurred.");
+      }
     }
   };
 

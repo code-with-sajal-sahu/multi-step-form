@@ -55,7 +55,12 @@ export const employeeBaseSchema = z.object({
 
   department: z.string().min(1, "Select department"),
 
-  totalExperience: z.string().min(1, "Experience is required"),
+  // totalExperience: z.string().min(1, "Experience is required"),
+  totalExperience: z.number({
+      error: "Total experience is required",
+    })
+    .min(0, "Total experience must be greater than zero")
+    .max(50, "Total experience must be less than 50"),  
 
   education: z
     .array(educationSchema)

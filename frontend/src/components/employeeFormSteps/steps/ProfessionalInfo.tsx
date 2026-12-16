@@ -93,7 +93,8 @@ const ProfessionalInfo = () => {
           <FormInput
             name="totalExperience"
             label="Total Experience"
-            placeholder="e.g. 3 years"
+            placeholder="Enter total experience"
+            type="number"
             required
           />
         </div>

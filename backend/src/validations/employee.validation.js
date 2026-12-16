@@ -1,0 +1,92 @@
+import { z } from "zod";
+
+const educationSchema = z.object({
+  degree: z.string().trim().min(1, "Degree is required"),
+  university: z.string().trim().min(1, "University is required"),
+  passingYear: z.number().int().min(1950).max(new Date().getFullYear()),
+});
+
+const experienceSchema = z
+  .object({
+    company: z.string().trim().min(1),
+    designation: z.string().trim().min(1),
+    startDate: z.coerce.date(),
+    endDate: z.coerce.date().nullable().optional(),
+    isCurrentlyWorking: z.boolean().default(false),
+  })
+  .superRefine((data, ctx) => {
+    if (data.isCurrentlyWorking && data.endDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "End date must be empty for current employment",
+      });
+    }
+
+    if (!data.isCurrentlyWorking && !data.endDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "End date is required",
+      });
+    }
+
+    if (data.endDate && data.endDate < data.startDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["endDate"],
+        message: "End date cannot be before start date",
+      });
+    }
+  });
+
+export const employeeRegistrationSchema = z
+  .object({
+    firstName: z.string().trim().min(1),
+    lastName: z.string().trim().min(1),
+    email: z.email(),
+    phone: z.string().regex(/^[6-9]\d{9}$/),
+    dob: z.coerce.date(),
+    gender: z.enum(["male", "female", "other"]),
+
+    address: z.string().trim().min(1),
+    country: z.string().min(1),
+    state: z.string().min(1),
+    city: z.string().min(1),
+    pincode: z.string().regex(/^\d{6}$/),
+
+    employmentStatus: z.enum(["fresher", "experienced"]),
+    department: z.string().min(1),
+    totalExperience: z.number().min(0),
+    education: z.array(educationSchema).min(1),
+    experience: z.array(experienceSchema),
+
+    skills: z.array(z.string()).min(2),
+    portfolioUrl: z.union([z.url(), z.literal("")]),
+    bio: z.string(),
+
+    password: z.string().min(8),
+    confirmPassword: z.string(),
+    emailNotifications: z.boolean(),
+    terms: z.literal(true),
+  })
+  .superRefine((data, ctx) => {
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["confirmPassword"],
+        message: "Passwords do not match",
+      });
+    }
+
+    if (
+      data.employmentStatus === "experienced" &&
+      data.experience.length === 0
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["experience"],
+        message: "Experienced employees must add work experience",
+      });
+    }
+  });
