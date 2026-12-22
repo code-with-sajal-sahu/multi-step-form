@@ -4,8 +4,8 @@ import path from "path";
 import crypto from "crypto";
 import fs from "fs";
 
-const uploadDirectory = path.resolve("uploads/resumes");
-
+const uploadDirectory =
+  process.env.UPLOAD_DIR || path.resolve("uploads/resumes");
 if (!fs.existsSync(uploadDirectory)) {
   fs.mkdirSync(uploadDirectory, { recursive: true });
 }
