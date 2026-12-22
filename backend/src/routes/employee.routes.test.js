@@ -38,7 +38,6 @@ const registerEmployeeRequest = async (
     });
 };
 
-
 afterEach(async () => {
   await Promise.all(
     tempDirectories.map((directory) =>
@@ -48,7 +47,6 @@ afterEach(async () => {
 
   tempDirectories.length = 0;
 });
-
 
 describe("Employee Registration API", () => {
   it("should register an employee successfully", async () => {
@@ -141,5 +139,37 @@ describe("Employee Registration API", () => {
 
     expect(response.status).toBe(400);
     expect(response.body.success).toBe(false);
+  });
+
+  it("should store the employee password as a hash", async () => {
+    const resumePath = await createTestFile("resume.pdf");
+
+    const response = await registerEmployeeRequest(
+      validEmployeePayload,
+      resumePath,
+    );
+
+    expect(response.status).toBe(201);
+
+    const employee = await Employee.findOne({
+      email: validEmployeePayload.email,
+    }).select("+password");
+
+    expect(employee.password).not.toBe(validEmployeePayload.password);
+
+    expect(employee.password).toMatch(/^\$2[aby]\$/);
+  });
+
+  it("should not expose password information in the API response", async () => {
+    const resumePath = await createTestFile("resume.pdf");
+
+    const response = await registerEmployeeRequest(
+      validEmployeePayload,
+      resumePath,
+    );
+    expect(response.status).toBe(201);
+
+    expect(response.body.data).not.toHaveProperty("password");
+    expect(response.body.data).not.toHaveProperty("confirmPassword");
   });
 });

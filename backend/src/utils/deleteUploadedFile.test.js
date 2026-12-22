@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mkdtemp, writeFile, access, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -36,5 +36,28 @@ describe("deleteUploadedFile", () => {
 
   it("should do nothing when no file is provided", async () => {
     await expect(deleteUploadedFile(null)).resolves.toBeUndefined();
+  });
+
+  it("should log an error when file deletion fails unexpectedly", async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    // Passing a directory path to unlink causes a filesystem error.
+    await deleteUploadedFile({
+      path: tempDirectory,
+      filename: "resume.pdf",
+    });
+
+    expect(consoleErrorSpy).toHaveBeenCalledOnce();
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      "Failed to delete uploaded file:",
+      expect.objectContaining({
+        code: expect.stringMatching(/EISDIR|EPERM/),
+      }),
+    );
+
+    consoleErrorSpy.mockRestore();
   });
 });
