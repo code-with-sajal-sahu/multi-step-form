@@ -90,3 +90,74 @@ export const employeeRegistrationSchema = z
       });
     }
   });
+
+const draftEducationSchema = z
+  .object({
+    degree: z.string().optional(),
+    university: z.string().optional(),
+    passingYear: z.number().optional(),
+  })
+  .strict();
+
+const draftExperienceSchema = z
+  .object({
+    company: z.string().optional(),
+    designation: z.string().optional(),
+    startDate: z.union([z.string(), z.date()]).optional(),
+    endDate: z.union([z.string(), z.date(), z.null()]).optional(),
+    isCurrentlyWorking: z.boolean().optional(),
+  })
+  .strict();
+
+// Incomplete form data is allowed.
+// Only the data types and supported fields are checked.
+export const employeeDraftDataSchema = z
+  .object({
+    // Personal Information
+    firstName: z.string().optional(),
+    lastName: z.string().optional(),
+    email: z.string().optional(),
+    phone: z.string().optional(),
+    dob: z.union([z.string(), z.date()]).optional(),
+    gender: z.string().optional(),
+
+    // Address Details
+    address: z.string().optional(),
+    country: z.string().optional(),
+    state: z.string().optional(),
+    city: z.string().optional(),
+    pincode: z.string().optional(),
+
+    // Professional Details
+    employmentStatus: z.string().optional(),
+    department: z.string().optional(),
+    totalExperience: z.number().optional(),
+    education: z.array(draftEducationSchema).optional(),
+    experience: z.array(draftExperienceSchema).optional(),
+
+    // Additional Information
+    skills: z.array(z.string()).optional(),
+    portfolioUrl: z.string().optional(),
+    bio: z.string().optional(),
+
+    // Account & Preferences
+    emailNotifications: z.boolean().optional(),
+    terms: z.boolean().optional(),
+  })
+  .strict();
+
+// Validate the complete draft API request
+export const employeeDraftSchema = z
+  .object({
+    formData: employeeDraftDataSchema,
+    currentStep: z.number().int().min(1).max(7),
+  })
+  .strict();
+
+export const employeeDraftUpdateSchema = z
+  .object({
+    formData: employeeDraftDataSchema,
+    currentStep: z.number().int().min(1).max(7),
+    revision: z.number().int().min(0),
+  })
+  .strict();
