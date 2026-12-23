@@ -52,7 +52,7 @@ export const updateEmployeeDraft = async (
       },
     },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     },
   );

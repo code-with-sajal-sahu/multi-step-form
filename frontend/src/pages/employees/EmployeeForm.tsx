@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import axios from "axios";
+import { toast } from "sonner";
+import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 
 import FormWrapper from "@/components/common/FormFieldWrapper";
 import Stepper from "@/components/stepper/Stepper";
@@ -17,8 +20,7 @@ import {
 } from "@/schemas/employee.schema";
 import { stepSchemas } from "@/schemas/employeeFormSteps.schema";
 import { registerEmployee } from "@/services/employee.service";
-import axios from "axios";
-import { toast } from "sonner";
+import { useEmployeeDraft } from "@/hooks/useEmployeeDraft";
 
 const EmployeeForm = () => {
   const [activeStep, setActiveStep] = useState(0);
@@ -38,7 +40,6 @@ const EmployeeForm = () => {
     ) as unknown as Resolver<EmployeeFormData>;
 
     const result = await resolver(values, context, options);
-
     if (currentStep === 6) {
       return result;
     }
@@ -56,7 +57,11 @@ const EmployeeForm = () => {
     mode: "onTouched",
     shouldUnregister: false,
   });
-
+  const { status, saveStatus } = useEmployeeDraft({
+    methods,
+    activeStep,
+    setActiveStep,
+  });
   const totalSteps = employeeFormSteps.length;
 
   const currentStep = employeeFormSteps[activeStep];
@@ -90,9 +95,6 @@ const EmployeeForm = () => {
   const onSubmit = async (data: EmployeeFormData) => {
     try {
       const response = await registerEmployee(data);
-
-      console.log("Registration successful:", response);
-
       toast.success(response.message);
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -109,6 +111,37 @@ const EmployeeForm = () => {
       }
     }
   };
+  if (status === "loading") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-100">
+        <div className="text-center">
+          <div className="mb-3 text-lg font-semibold text-slate-700">
+            Restoring your application...
+          </div>
+
+          <p className="text-sm text-slate-500">
+            Please wait while we retrieve your saved progress.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-100">
+        <div className="rounded-xl bg-white p-8 text-center shadow-sm">
+          <h2 className="text-lg font-semibold text-red-600">
+            Unable to load your application
+          </h2>
+
+          <p className="mt-2 text-sm text-slate-500">
+            Please refresh the page and try again.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-100 p-4 md:p-8">
@@ -138,6 +171,32 @@ const EmployeeForm = () => {
 
             {/* Main Form */}
             <div className="flex flex-col rounded-xl bg-white p-6 shadow-sm md:p-8 lg:col-span-8">
+              <div
+                className="flex items-center justify-end gap-2 text-sm"
+                role="status"
+                aria-live="polite"
+              >
+                {saveStatus === "saving" && (
+                  <>
+                    <Loader2 size={16} className="animate-spin text-blue-600" />
+                    <span className="text-blue-600">Saving draft...</span>
+                  </>
+                )}
+
+                {saveStatus === "saved" && (
+                  <>
+                    <CheckCircle2 size={16} className="text-green-600" />
+                    <span className="text-green-600">Draft saved</span>
+                  </>
+                )}
+
+                {saveStatus === "error" && (
+                  <>
+                    <AlertCircle size={16} className="text-red-600" />
+                    <span className="text-red-600">Unable to save draft</span>
+                  </>
+                )}
+              </div>
               <StepperProgress
                 activeStep={activeStep}
                 totalSteps={totalSteps}

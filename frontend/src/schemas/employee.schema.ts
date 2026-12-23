@@ -21,6 +21,8 @@ const experienceSchema = z.object({
   startDate: z.string().min(1, "Start date is required"),
 
   endDate: z.string().optional(),
+
+  isCurrentlyWorking: z.boolean().default(false)
 });
 
 export const employeeBaseSchema = z.object({
