@@ -102,10 +102,16 @@ const employeeSchema = new mongoose.Schema(
 
     // Documents
     resume: {
-      originalName: String,
-      storageKey: String,
-      mimeType: String,
-      size: Number,
+      type: new mongoose.Schema(
+        {
+          originalName: String,
+          storageKey: String,
+          mimeType: String,
+          size: Number,
+        },
+        { _id: false },
+      ),
+      default: undefined,
     },
 
     // Account & Preferences

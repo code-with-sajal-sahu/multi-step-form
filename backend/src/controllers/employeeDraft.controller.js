@@ -8,17 +8,12 @@ import {
   deleteEmployeeDraft,
   getEmployeeDraftRevision,
 } from "../services/employeeDraft.service.js";
+import { draftCookieOptions, clearDraftCookieOptions } from "../config/cookie.config.js";
 
 export const createDraft = asyncHandler(async (req, res) => {
   const { draft, draftToken } = await createEmployeeDraft(req.body);
 
-  res.cookie("employeeDraftToken", draftToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/api",
-    maxAge: 30 * 24 * 60 * 60 * 1000,
-  });
+  res.cookie("employeeDraftToken", draftToken, draftCookieOptions);
 
   return res.status(201).json(
     new ApiResponse(201, "Employee draft created successfully", {
@@ -40,12 +35,7 @@ export const getDraft = asyncHandler(async (req, res) => {
   const draft = await getEmployeeDraft(draftToken);
 
   if (!draft) {
-    res.clearCookie("employeeDraftToken", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/api/employee-drafts",
-    });
+    res.clearCookie("employeeDraftToken", clearDraftCookieOptions);
 
     throw new ApiError(404, "Draft not found or expired");
   }
@@ -80,22 +70,11 @@ export const updateDraft = asyncHandler(async (req, res) => {
       );
     }
 
-    res.clearCookie("employeeDraftToken", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/api/employee-drafts",
-    });
+    res.clearCookie("employeeDraftToken", clearDraftCookieOptions);
 
     throw new ApiError(404, "Draft not found or expired");
   }
-  res.cookie("employeeDraftToken", draftToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/api/employee-drafts",
-    maxAge: 30 * 24 * 60 * 60 * 1000,
-  });
+  res.cookie("employeeDraftToken", draftToken, draftCookieOptions);
   return res.status(200).json(
     new ApiResponse(200, "Draft updated successfully", {
       draftId: draft._id,
@@ -115,12 +94,7 @@ export const deleteDraft = asyncHandler(async (req, res) => {
 
   await deleteEmployeeDraft(draftToken);
 
-  res.clearCookie("employeeDraftToken", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/api/employee-drafts",
-  });
+  res.clearCookie("employeeDraftToken", clearDraftCookieOptions);
 
   return res
     .status(200)

@@ -1,3 +1,4 @@
+import { clearDraftCookieOptions } from "../config/cookie.config.js";
 import { createEmployee } from "../services/employee.service.js";
 import { deleteEmployeeDraft } from "../services/employeeDraft.service.js";
 import ApiError from "../utils/ApiError.js";
@@ -26,12 +27,7 @@ export const registerEmployee = asyncHandler(async (req, res) => {
       try {
         await deleteEmployeeDraft(draftToken);
 
-        res.clearCookie("employeeDraftToken", {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-          sameSite: "lax",
-          path: "/api",
-        });
+        res.clearCookie("employeeDraftToken", clearDraftCookieOptions);
       } catch (draftError) {
         // Registration succeeded, so don't fail the response.
         console.error("Employee draft cleanup failed:", draftError);

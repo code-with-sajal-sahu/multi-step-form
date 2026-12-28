@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import EmployeeDraft from "../models/EmployeeDraft.model.js";
 import { generateDraftToken, hashDraftToken } from "../utils/draftToken.js";
 
@@ -19,7 +20,7 @@ export const getEmployeeDraft = async (draftToken) => {
 
   const draft = await EmployeeDraft.findOne({
     draftTokenHash,
-    expiresAt: { $gt: new Date() },
+    expiresAt: mongoose.trusted({ $gt: new Date() }),
   });
 
   if (!draft) {
@@ -39,7 +40,7 @@ export const updateEmployeeDraft = async (
     {
       draftTokenHash,
       revision,
-      expiresAt: { $gt: new Date() },
+      expiresAt: mongoose.trusted({ $gt: new Date() }),
     },
     {
       $set: {
@@ -75,6 +76,6 @@ export const getEmployeeDraftRevision = async (draftToken) => {
 
   return EmployeeDraft.findOne({
     draftTokenHash,
-    expiresAt: { $gt: new Date() },
+    expiresAt: mongoose.trusted({ $gt: new Date() }),
   }).select("revision");
 };

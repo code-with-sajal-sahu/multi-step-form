@@ -2,8 +2,9 @@ import "dotenv/config";
 import app from "./app.js";
 import chalk from "chalk";
 import connectDatabase from "./config/db.config.js";
+import { env } from "./config/env.config.js";
 
-const PORT = process.env.PORT || 5000;
+const PORT = env.PORT || 5000;
 
 const startServer = async () => {
   try {

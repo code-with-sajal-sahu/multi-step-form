@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import chalk from "chalk";
+import { env } from "./env.config.js";
 
 // Normal equality filters work normally.
 // Example: Employee.findOne({
@@ -16,7 +17,7 @@ mongoose.set("sanitizeFilter", true);
 
 const connectDatabase = async () => {
   try {
-    const connection = await mongoose.connect(process.env.DB_URI);
+    const connection = await mongoose.connect(env.DB_URI);
 
     console.log(chalk.green(`MongoDB connected: ${connection.connection.host}`));
   } catch (error) {

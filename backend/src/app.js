@@ -7,20 +7,21 @@ import { generalLimiter } from "./middlewares/rateLimiter.middleware.js";
 
 import employeeRoutes from "./routes/employee.routes.js";
 import employeeDraftRoutes from "./routes/employeeDraft.routes.js";
-
+import { csrfProtection } from "./middlewares/csrf.middleware.js";
+import { env } from "./config/env.config.js";
 const app = express();
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: env.CLIENT_URL || "http://localhost:5180",
     credentials: true,
   }),
 );
 app.use(express.json());
 app.use(cookieParser());
-
-// app.use("/uploads", express.static("uploads"));
 app.use(generalLimiter);
+app.use(csrfProtection);
+// app.use("/uploads", express.static("uploads"));
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
     success: true,
