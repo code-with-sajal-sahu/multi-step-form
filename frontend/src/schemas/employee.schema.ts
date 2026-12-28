@@ -1,5 +1,24 @@
 import { z } from "zod";
 
+const allowedMimeTypes = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+];
+
+const allowedExtensions = [".pdf", ".doc", ".docx"];
+
+const isValidFileType = (file: File) => {
+  const extension = file.name
+    .slice(file.name.lastIndexOf("."))
+    .toLowerCase();
+
+  return (
+    allowedMimeTypes.includes(file.type) &&
+    allowedExtensions.includes(extension)
+  );
+};
+
 const educationSchema = z.object({
   degree: z.string().min(1, "Degree is required"),
 
@@ -92,9 +111,7 @@ export const employeeBaseSchema = z.object({
     )
     .refine(
       (files) =>
-        [".pdf", ".doc", ".docx"].some((extension) =>
-          files[0]?.name.toLowerCase().endsWith(extension),
-        ),
+        !files?.length || isValidFileType(files[0]),
       "Only PDF, DOC and DOCX files are allowed",
     ),
 

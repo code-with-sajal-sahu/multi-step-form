@@ -5,8 +5,12 @@ interface HealthResponse {
   message: string;
 }
 
-export const checkServerHealth = async (): Promise<HealthResponse> => {
-  const response = await api.get<HealthResponse>("/health");
+export const checkServerHealth = async (
+  signal?: AbortSignal,
+): Promise<HealthResponse> => {
+  const response = await api.get<HealthResponse>("/health", {
+    signal,
+  });
 
   return response.data;
 };

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { checkServerHealth } from "@/services/health.service";
+import axios from "axios";
 
 interface ServerStatus {
   success: boolean;
@@ -14,29 +15,35 @@ const Home = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchServerStatus = async () => {
       try {
-        const response = await checkServerHealth();
+        const response = await checkServerHealth(controller.signal);
 
         setServerStatus(response);
       } catch (error) {
+        if (axios.isCancel(error)) return;
+
         console.error(error);
 
         setError("Unable to connect with backend");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     fetchServerStatus();
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
       <div className="w-full max-w-lg bg-white p-8 rounded-xl shadow-lg">
-        <h1 className="text-2xl font-bold text-slate-800">
-          Multi-Step Form
-        </h1>
+        <h1 className="text-2xl font-bold text-slate-800">Multi-Step Form</h1>
 
         <p className="mt-2 text-slate-500">MERN Stack Project</p>
 

@@ -1,14 +1,14 @@
-import { useFormContext } from "react-hook-form";
-import type { EmployeeFormData } from "@/schemas/employee.schema";
+// import { useFormContext } from "react-hook-form";
+// import type { EmployeeFormData } from "@/schemas/employee.schema";
 
 import { FormFileUpload } from "../../common/fields";
-
+const maxFileSize = 2;
 const Documents = () => {
-  const { watch } = useFormContext<EmployeeFormData>();
+  // const { watch } = useFormContext<EmployeeFormData>();
 
-  const resume = watch("resume");
+  // const resume = watch("resume");
 
-  const selectedFile = resume?.[0];
+  // const selectedFile = resume?.[0];
 
   return (
     <div className="space-y-6">
@@ -27,11 +27,11 @@ const Documents = () => {
           name="resume"
           label="Upload Resume"
           accept={[".pdf", ".doc", ".docx"]}
-          maxSize={5 * 1024 * 1024}
+          maxSize={maxFileSize}
           required
         />
 
-        {selectedFile && (
+        {/* {selectedFile && (
           <div className="flex items-center gap-3 rounded-lg border border-gray-200 p-3">
             <div className="rounded-md bg-blue-50 p-2">
               <span className="text-blue-600">PDF</span>
@@ -47,11 +47,11 @@ const Documents = () => {
               </p>
             </div>
           </div>
-        )}
+        )} */}
       </div>
 
       <p className="text-xs text-gray-500">
-        Accepted formats: PDF, DOC, DOCX. Maximum size: 5 MB.
+        Accepted formats: PDF, DOC, DOCX. Maximum size: {maxFileSize} MB.
       </p>
     </div>
   );

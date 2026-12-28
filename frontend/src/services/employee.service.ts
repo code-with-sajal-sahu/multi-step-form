@@ -14,6 +14,7 @@ interface EmployeeRegistrationResponse {
 
 export const registerEmployee = async (
   data: EmployeeFormData,
+  onProgress?: (progress: number) => void,
 ): Promise<EmployeeRegistrationResponse> => {
   const { resume, ...employeeData } = data;
 
@@ -28,6 +29,17 @@ export const registerEmployee = async (
   const response = await api.post<EmployeeRegistrationResponse>(
     "/employees/register",
     formData,
+    {
+      onUploadProgress: (progressEvent) => {
+        if (progressEvent.total) {
+          const percentage = Math.round(
+            (progressEvent.loaded * 100) / progressEvent.total,
+          );
+
+          onProgress?.(percentage);
+        }
+      },
+    },
   );
 
   return response.data;

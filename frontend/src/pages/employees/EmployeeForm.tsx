@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import axios from "axios";
 import { toast } from "sonner";
 import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 
@@ -21,10 +20,10 @@ import {
 import { stepSchemas } from "@/schemas/employeeFormSteps.schema";
 import { registerEmployee } from "@/services/employee.service";
 import { useEmployeeDraft } from "@/hooks/useEmployeeDraft";
-
+import { getApiErrorMessage } from "@/utils";
 const EmployeeForm = () => {
   const [activeStep, setActiveStep] = useState(0);
-
+  const [uploadProgress, setUploadProgress] = useState(0);
   const stepResolver: Resolver<EmployeeFormData> = async (
     values,
     context,
@@ -94,21 +93,20 @@ const EmployeeForm = () => {
   // Final submission.
   const onSubmit = async (data: EmployeeFormData) => {
     try {
-      const response = await registerEmployee(data);
+      setUploadProgress(0);
+      const response = await registerEmployee(data, (progress) => {
+        setUploadProgress(progress);
+      });
       toast.success(response.message);
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        const message =
-          error.response?.data?.message ||
-          "Something went wrong. Please try again.";
-
-        toast.error(message);
-
-        console.error("API Error:", error.response?.data);
-      } else {
-        console.error("Unexpected error:", error);
-        toast.error("An unexpected error occurred.");
-      }
+      toast.error(
+        getApiErrorMessage(
+          error,
+          "Employee registration failed. Please try again.",
+        ),
+      );
+    } finally {
+      setUploadProgress(0);
     }
   };
   if (status === "loading") {
@@ -208,7 +206,21 @@ const EmployeeForm = () => {
                   onEditStep={handleEditStep}
                 />
               </div>
+              {methods.formState.isSubmitting && (
+                <div className="flex flex-col gap-2">
+                  <div className="flex justify-between text-sm">
+                    <span>Progress...</span>
+                    <span>{uploadProgress}%</span>
+                  </div>
 
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className="h-full rounded-full bg-blue-600 transition-all duration-300"
+                      style={{ width: `${uploadProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
               <div className="mt-auto">
                 <StepperNavigation
                   activeStep={activeStep}

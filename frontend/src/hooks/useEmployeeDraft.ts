@@ -6,15 +6,12 @@ import type { EmployeeFormData } from "@/schemas/employee.schema";
 import { employeeDefaultValues } from "@/config/employeeDefaultValues";
 
 import {
-  getEmployeeDraftData,
-  type EmployeeDraftFormData,
-} from "@/utils/employeeDraft.utils";
-
-import {
   createEmployeeDraft,
   getEmployeeDraft,
   updateEmployeeDraft,
 } from "@/services/employeeDraft.service";
+
+import { getEmployeeDraftData, type EmployeeDraftFormData } from "@/utils";
 
 type DraftStatus = "loading" | "ready" | "error";
 

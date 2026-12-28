@@ -1,5 +1,5 @@
 import api from "@/api/api";
-import type { EmployeeDraftFormData } from "@/utils/employeeDraft.utils";
+import type { EmployeeDraftFormData } from "@/utils";
 
 export interface EmployeeDraftPayload {
   formData: EmployeeDraftFormData;
