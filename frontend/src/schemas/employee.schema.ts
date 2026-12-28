@@ -9,9 +9,7 @@ const allowedMimeTypes = [
 const allowedExtensions = [".pdf", ".doc", ".docx"];
 
 const isValidFileType = (file: File) => {
-  const extension = file.name
-    .slice(file.name.lastIndexOf("."))
-    .toLowerCase();
+  const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
 
   return (
     allowedMimeTypes.includes(file.type) &&
@@ -20,9 +18,15 @@ const isValidFileType = (file: File) => {
 };
 
 const educationSchema = z.object({
-  degree: z.string().min(1, "Degree is required"),
+  degree: z
+    .string()
+    .min(1, "Degree is required")
+    .max(100, "Degree must not exceed 100 characters"),
 
-  university: z.string().min(1, "University is required"),
+  university: z
+    .string()
+    .min(1, "University is required")
+    .max(150, "University must not exceed 150 characters"),
 
   passingYear: z
     .number({
@@ -33,24 +37,36 @@ const educationSchema = z.object({
 });
 
 const experienceSchema = z.object({
-  company: z.string().min(1, "Company name is required"),
+  company: z
+    .string()
+    .min(1, "Company name is required")
+    .max(150, "Company name must not exceed 150 characters"),
 
-  designation: z.string().min(1, "Designation is required"),
+  designation: z
+    .string()
+    .min(1, "Designation is required")
+    .max(100, "Designation must not exceed 100 characters"),
 
   startDate: z.string().min(1, "Start date is required"),
 
   endDate: z.string().optional(),
 
-  isCurrentlyWorking: z.boolean().default(false)
+  isCurrentlyWorking: z.boolean().default(false),
 });
 
 export const employeeBaseSchema = z.object({
   // STEP 1: Personal Information
-  firstName: z.string().min(3, "Minimum 3 characters required"),
+  firstName: z
+    .string()
+    .min(3, "Minimum 3 characters required")
+    .max(100, "First name must not exceed 100 characters"),
 
-  lastName: z.string().min(1, "Last name is required"),
+  lastName: z
+    .string()
+    .min(1, "Last name is required")
+    .max(100, "Last name must not exceed 100 characters"),
 
-  email: z.string().email("Enter a valid email"),
+  email: z.email("Enter a valid email"),
 
   phone: z
     .string()
@@ -61,27 +77,43 @@ export const employeeBaseSchema = z.object({
   gender: z.string().min(1, "Please select gender"),
 
   // STEP 2: Address Information
-  address: z.string().min(1, "Address is required"),
+  address: z
+    .string()
+    .min(1, "Address is required")
+    .max(500, "Address must not exceed 500 characters"),
 
-  country: z.string().min(1, "Country is required"),
+  country: z
+    .string()
+    .min(1, "Country is required")
+    .max(100, "Country must not exceed 100 characters"),
 
-  state: z.string().min(1, "State is required"),
+  state: z
+    .string()
+    .min(1, "State is required")
+    .max(100, "State must not exceed 100 characters"),
 
-  city: z.string().min(1, "City is required"),
+  city: z
+    .string()
+    .min(1, "City is required")
+    .max(100, "City must not exceed 100 characters"),
 
   pincode: z.string().regex(/^\d{6}$/, "Enter a valid 6-digit PIN code"),
 
   // STEP 3: Professional Information
   employmentStatus: z.string().min(1, "Select employment status"),
 
-  department: z.string().min(1, "Select department"),
+  department: z
+    .string()
+    .min(1, "Select department")
+    .max(150, "Department must not exceed 150 characters"),
 
   // totalExperience: z.string().min(1, "Experience is required"),
-  totalExperience: z.number({
+  totalExperience: z
+    .number({
       error: "Total experience is required",
     })
     .min(0, "Total experience must be greater than zero")
-    .max(50, "Total experience must be less than 50"),  
+    .max(50, "Total experience must be less than 50"),
 
   education: z
     .array(educationSchema)
@@ -110,8 +142,7 @@ export const employeeBaseSchema = z.object({
       "Maximum file size is 5 MB",
     )
     .refine(
-      (files) =>
-        !files?.length || isValidFileType(files[0]),
+      (files) => !files?.length || isValidFileType(files[0]),
       "Only PDF, DOC and DOCX files are allowed",
     ),
 
@@ -134,26 +165,21 @@ export const employeeBaseSchema = z.object({
 //     path: ["confirmPassword"],
 //   },
 // );
-export const employeeSchema = employeeBaseSchema.superRefine(
-  (data, ctx) => {
-    if (
-      data.employmentStatus === "experienced" &&
-      data.experience.length === 0
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["experience"],
-        message: "Add at least one work experience",
-      });
-    }
-    if(data.password !== data.confirmPassword){
-      ctx.addIssue({
-        code: "custom",
-        path: ["confirmPassword"],
-        message: "Passwords do not match",
-      })
-    }
+export const employeeSchema = employeeBaseSchema.superRefine((data, ctx) => {
+  if (data.employmentStatus === "experienced" && data.experience.length === 0) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["experience"],
+      message: "Add at least one work experience",
+    });
   }
-);
+  if (data.password !== data.confirmPassword) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["confirmPassword"],
+      message: "Passwords do not match",
+    });
+  }
+});
 
 export type EmployeeFormData = z.infer<typeof employeeSchema>;

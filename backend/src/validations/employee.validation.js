@@ -1,15 +1,15 @@
 import { z } from "zod";
 
 const educationSchema = z.object({
-  degree: z.string().trim().min(1, "Degree is required"),
-  university: z.string().trim().min(1, "University is required"),
+  degree: z.string().trim().min(1, "Degree is required").max(100),
+  university: z.string().trim().min(1, "University is required").max(150),
   passingYear: z.number().int().min(1950).max(new Date().getFullYear()),
 });
 
 const experienceSchema = z
   .object({
-    company: z.string().trim().min(1),
-    designation: z.string().trim().min(1),
+    company: z.string().trim().min(1).max(100),
+    designation: z.string().trim().min(1).max(100),
     startDate: z.coerce.date(),
     endDate: z.coerce.date().nullable().optional(),
     isCurrentlyWorking: z.boolean().default(false),
@@ -42,28 +42,37 @@ const experienceSchema = z
 
 export const employeeRegistrationSchema = z
   .object({
-    firstName: z.string().trim().min(1),
-    lastName: z.string().trim().min(1),
-    email: z.email(),
-    phone: z.string().regex(/^[6-9]\d{9}$/),
+    firstName: z.string().trim().min(3).max(100),
+    lastName: z.string().trim().min(1).max(100),
+    email: z.string().trim().max(150).pipe(z.email()),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^[6-9]\d{9}$/),
     dob: z.coerce.date(),
     gender: z.enum(["male", "female", "other"]),
 
-    address: z.string().trim().min(1),
-    country: z.string().min(1),
-    state: z.string().min(1),
-    city: z.string().min(1),
-    pincode: z.string().regex(/^\d{6}$/),
+    address: z.string().trim().min(1).max(500),
+    country: z.string().trim().min(1).max(100),
+    state: z.string().trim().min(1).max(100),
+    city: z.string().trim().min(1).max(100),
+    pincode: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/),
 
     employmentStatus: z.enum(["fresher", "experienced"]),
-    department: z.string().min(1),
-    totalExperience: z.number().min(0),
+    department: z.string().trim().min(1).max(150),
+    totalExperience: z.number().min(0).max(50),
     education: z.array(educationSchema).min(1),
     experience: z.array(experienceSchema),
 
-    skills: z.array(z.string()).min(2),
-    portfolioUrl: z.union([z.url(), z.literal("")]),
-    bio: z.string(),
+    skills: z.array(z.string().trim()).min(2),
+    portfolioUrl: z
+      .string()
+      .trim()
+      .pipe(z.union([z.url(), z.literal("")])),
+    bio: z.string().trim().max(1000),
 
     password: z.string().min(8),
     confirmPassword: z.string(),

@@ -1,5 +1,19 @@
 import mongoose from "mongoose";
 import chalk from "chalk";
+
+// Normal equality filters work normally.
+// Example: Employee.findOne({
+//   email: "john@example.com",
+// });
+// Intentional MongoDB operators may need mongoose.trusted().
+// Example: Employee.find({
+//   totalExperience: mongoose.trusted({
+//     $gt: 5,
+//   }),
+// });
+mongoose.set("sanitizeFilter", true);
+
+
 const connectDatabase = async () => {
   try {
     const connection = await mongoose.connect(process.env.DB_URI);

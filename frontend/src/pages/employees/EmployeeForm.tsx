@@ -18,12 +18,15 @@ import {
   type EmployeeFormData,
 } from "@/schemas/employee.schema";
 import { stepSchemas } from "@/schemas/employeeFormSteps.schema";
-import { registerEmployee } from "@/services/employee.service";
 import { useEmployeeDraft } from "@/hooks/useEmployeeDraft";
 import { getApiErrorMessage } from "@/utils";
+import { useRegisterEmployee } from "@/hooks/useRegisterEmployee";
 const EmployeeForm = () => {
   const [activeStep, setActiveStep] = useState(0);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const registerMutation = useRegisterEmployee((progress) => {
+    setUploadProgress(progress);
+  });
   const stepResolver: Resolver<EmployeeFormData> = async (
     values,
     context,
@@ -94,9 +97,10 @@ const EmployeeForm = () => {
   const onSubmit = async (data: EmployeeFormData) => {
     try {
       setUploadProgress(0);
-      const response = await registerEmployee(data, (progress) => {
-        setUploadProgress(progress);
-      });
+      // const response = await registerEmployee(data, (progress) => {
+      //   setUploadProgress(progress);
+      // });
+      const response = await registerMutation.mutateAsync(data);
       toast.success(response.message);
     } catch (error) {
       toast.error(
@@ -227,7 +231,8 @@ const EmployeeForm = () => {
                   totalSteps={totalSteps}
                   onNext={handleNext}
                   onPrevious={handlePrevious}
-                  isSubmitting={methods.formState.isSubmitting}
+                  // isSubmitting={methods.formState.isSubmitting}
+                  isSubmitting={methods.formState.isSubmitting || registerMutation.isPending}
                 />
               </div>
             </div>

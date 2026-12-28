@@ -1,44 +1,16 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { checkServerHealth } from "@/services/health.service";
-import axios from "axios";
-
-interface ServerStatus {
-  success: boolean;
-  message: string;
-}
 
 const Home = () => {
-  const [serverStatus, setServerStatus] = useState<ServerStatus | null>(null);
-
-  const [loading, setLoading] = useState(true);
-
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const fetchServerStatus = async () => {
-      try {
-        const response = await checkServerHealth(controller.signal);
-
-        setServerStatus(response);
-      } catch (error) {
-        if (axios.isCancel(error)) return;
-
-        console.error(error);
-
-        setError("Unable to connect with backend");
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchServerStatus();
-    return () => {
-      controller.abort();
-    };
-  }, []);
+  const {
+    data: serverStatus,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["server-health"],
+    queryFn: ({ signal }) => checkServerHealth(signal),
+  });
 
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
@@ -52,11 +24,15 @@ const Home = () => {
             Backend Connection Status
           </h2>
 
-          {loading && (
+          {isLoading && (
             <p className="mt-3 text-blue-600">Connecting to backend...</p>
           )}
 
-          {error && <p className="mt-3 text-red-600">{error}</p>}
+          {isError && (
+            <p className="mt-3 text-red-600">
+              {error.message || "Unable to connect with backend"}
+            </p>
+          )}
 
           {serverStatus && (
             <div className="mt-3">

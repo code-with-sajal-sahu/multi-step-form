@@ -8,10 +8,11 @@ import {
 } from "../controllers/employeeDraft.controller.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import { employeeDraftSchema, employeeDraftUpdateSchema } from "../validations/employee.validation.js";
+import { draftCreationLimiter } from "../middlewares/rateLimiter.middleware.js";
 
 const router = Router();
 
-router.post("/", validate(employeeDraftSchema), createDraft);
+router.post("/", draftCreationLimiter, validate(employeeDraftSchema), createDraft);
 router.get("/", getDraft);
 router.patch("/", validate(employeeDraftUpdateSchema), updateDraft);
 router.delete("/", deleteDraft);
