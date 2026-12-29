@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { z } from "zod";
 
 const educationSchema = z.object({
@@ -168,5 +169,57 @@ export const employeeDraftUpdateSchema = z
     formData: employeeDraftDataSchema,
     currentStep: z.number().int().min(1).max(7),
     revision: z.number().int().min(0),
+  })
+  .strict();
+
+// const paginationLimits = [10, 25, 50, 100];
+
+// const paginationLimitSchema = z.coerce
+//   .number()
+//   .pipe(z.union(paginationLimits.map((limit) => z.literal(limit))))
+//   .default(10);
+
+const positiveInteger = (fallback, max = Number.MAX_SAFE_INTEGER) =>
+  z.coerce.number().int().positive().max(max).default(fallback);
+
+export const employeeQuerySchema = z
+  .object({
+    page: positiveInteger(1, 10000),
+    limit: positiveInteger(10, 100),
+    search: z.string().trim().max(150).default(""),
+    department: z.string().trim().min(1).max(150).optional(),
+    employmentStatus: z.enum(["fresher", "experienced"]).optional(),
+    sortBy: z
+      .enum([
+        "firstName",
+        "lastName",
+        "email",
+        "department",
+        "employmentStatus",
+        "totalExperience",
+        "createdAt",
+      ])
+      .default("createdAt"),
+    order: z.enum(["asc", "desc"]).default("desc"),
+  })
+  .strict();
+
+export const employeeIdSchema = z
+  .object({
+    id: z
+      .string()
+      .refine((value) => mongoose.isObjectIdOrHexString(value), {
+        message: "Invalid employee ID",
+      }),
+  })
+  .strict();
+
+export const employeeCursorQuerySchema = z
+  .object({
+    limit: z.coerce.number().int().positive().max(100).default(10),
+    cursor: z.string().min(1).max(500).optional(),
+    search: z.string().trim().max(150).default(""),
+    department: z.string().trim().min(1).max(150).optional(),
+    employmentStatus: z.enum(["fresher", "experienced"]).optional(),
   })
   .strict();

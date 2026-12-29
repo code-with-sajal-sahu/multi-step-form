@@ -5,6 +5,9 @@ import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { deleteUploadedFile } from "../utils/deleteUploadedFile.js";
+import Employee from "../models/Employee.model.js";
+import { decodeCursor, encodeCursor } from "../utils/employeeCursor.js";
+import mongoose from "mongoose";
 
 export const registerEmployee = asyncHandler(async (req, res) => {
   const draftToken = req.cookies?.employeeDraftToken;
@@ -50,4 +53,209 @@ export const registerEmployee = asyncHandler(async (req, res) => {
 
     throw error;
   }
+});
+
+// #region Get employees using find
+export const getEmployees = asyncHandler(async (req, res) => {
+  const { page, limit, search, department, employmentStatus, sortBy, order } =
+    req.validatedQuery;
+
+  const filter = {};
+  if (department) filter.department = department;
+  if (employmentStatus) filter.employmentStatus = employmentStatus;
+  if (search) {
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const searchPattern = new RegExp(escapedSearch, "i");
+    filter.$or = [
+      { firstName: searchPattern },
+      { lastName: searchPattern },
+      { email: searchPattern },
+    ];
+  }
+  const sortDirection = order === "asc" ? 1 : -1;
+  const sort = {
+    [sortBy]: sortDirection,
+    _id: sortDirection,
+  };
+  const skip = (page - 1) * limit;
+  const publicFields =
+    "firstName lastName email phone gender employmentStatus department totalExperience createdAt";
+
+  const [employees, totalEmployees] = await Promise.all([
+    Employee.find(filter)
+      .select(publicFields)
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Employee.countDocuments(filter),
+  ]);
+
+  const totalPages = Math.ceil(totalEmployees / limit);
+  return res.status(200).json(
+    new ApiResponse(200, "Employees fetched successfully", {
+      employees,
+      pagination: {
+        totalEmployees,
+        currentPage: page,
+        totalPages,
+        limit,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1 && page <= totalPages,
+      },
+    }),
+  );
+});
+
+// #region Get employees using aggregation
+// export const getEmployees = asyncHandler(async (req, res) => {
+//   const { page, limit, search, department, employmentStatus, sortBy, order } =
+//     req.validatedQuery;
+
+//   const filter = {};
+//   if (department) filter.department = department;
+//   if (employmentStatus) filter.employmentStatus = employmentStatus;
+//   if (search) {
+//     const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+//     const searchPattern = new RegExp(escapedSearch, "i");
+//     filter.$or = [
+//       { firstName: searchPattern },
+//       { lastName: searchPattern },
+//       { email: searchPattern },
+//     ];
+//   }
+
+//   const sortDirection = order === "asc" ? 1 : -1;
+//   const skip = (page - 1) * limit;
+//   const [employees, countResult] = await Promise.all([
+//     Employee.aggregate([
+//       { $match: filter },
+//       { $sort: { [sortBy]: sortDirection, _id: sortDirection } },
+//       { $skip: skip },
+//       { $limit: limit },
+//       {
+//         $project: {
+//           firstName: 1,
+//           lastName: 1,
+//           email: 1,
+//           phone: 1,
+//           gender: 1,
+//           employmentStatus: 1,
+//           department: 1,
+//           totalExperience: 1,
+//           createdAt: 1,
+//         },
+//       },
+//     ]),
+//     Employee.aggregate([{ $match: filter }, { $count: "totalEmployees" }]),
+//   ]);
+
+//   const totalEmployees = countResult[0]?.totalEmployees ?? 0;
+//   const totalPages = Math.ceil(totalEmployees / limit);
+
+//   return res.status(200).json(
+//     new ApiResponse(200, "Employees fetched successfully", {
+//       employees,
+//       pagination: {
+//         totalEmployees,
+//         currentPage: page,
+//         totalPages,
+//         limit,
+//         hasNextPage: page < totalPages,
+//         hasPreviousPage: page > 1 && page <= totalPages,
+//       },
+//     }),
+//   );
+// });
+
+export const getEmployeeById = asyncHandler(async (req, res) => {
+  const { id } = req.validatedParams;
+
+  const employee = await Employee.findById(id)
+    .select("-terms -resume.storageKey -__v")
+    .lean();
+  if (!employee) {
+    throw new ApiError(404, "Employee not found");
+  }
+  return res
+    .status(200)
+    .json(new ApiResponse(200, "Employee fetched successfully", employee));
+});
+
+export const getEmployeesWithCursor = asyncHandler(async (req, res) => {
+  const { limit, cursor, search, department, employmentStatus } =
+    req.validatedQuery;
+
+  const filter = {};
+
+  if (department) {
+    filter.department = department;
+  }
+
+  if (employmentStatus) {
+    filter.employmentStatus = employmentStatus;
+  }
+
+  const conditions = [];
+
+  if (search) {
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const searchPattern = new RegExp(escapedSearch, "i");
+
+    conditions.push({
+      $or: [
+        { firstName: searchPattern },
+        { lastName: searchPattern },
+        { email: searchPattern },
+      ],
+    });
+  }
+
+  if (cursor) {
+    const decodedCursor = decodeCursor(cursor);
+    if (!decodedCursor) {
+      throw new ApiError(400, "Invalid pagination cursor");
+    }
+    const cursorId = new mongoose.Types.ObjectId(decodedCursor.id);
+    conditions.push({
+      $or: [
+        { createdAt: { $lt: decodedCursor.createdAt } },
+        {
+          createdAt: decodedCursor.createdAt,
+          _id: { $lt: cursorId },
+        },
+      ],
+    });
+  }
+
+  if (conditions.length) {
+    filter.$and = conditions;
+  }
+
+  const publicFields =
+    "firstName lastName email phone gender employmentStatus department totalExperience createdAt";
+  const employees = await Employee.find(filter)
+    .select(publicFields)
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(limit + 1)
+    .lean();
+
+  const hasNextPage = employees.length > limit;
+  const paginatedEmployees = employees.slice(0, limit);
+
+  const nextCursor =
+    hasNextPage && paginatedEmployees.length
+      ? encodeCursor(paginatedEmployees[paginatedEmployees.length - 1])
+      : null;
+
+  return res.status(200).json(
+    new ApiResponse(200, "Employees fetched successfully", {
+      employees: paginatedEmployees,
+      pagination: {
+        limit,
+        hasNextPage,
+        nextCursor,
+      },
+    }),
+  );
 });

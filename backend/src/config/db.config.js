@@ -12,7 +12,7 @@ import { env } from "./env.config.js";
 //     $gt: 5,
 //   }),
 // });
-mongoose.set("sanitizeFilter", true);
+// mongoose.set("sanitizeFilter", true);
 
 
 const connectDatabase = async () => {

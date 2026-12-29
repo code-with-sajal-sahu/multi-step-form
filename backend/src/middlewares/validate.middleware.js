@@ -1,8 +1,8 @@
 import { deleteUploadedFile } from "../utils/deleteUploadedFile.js";
 
-export const validate = (schema) => {
+export const validate = (schema, source = "body") => {
   return async (req, res, next) => {
-    const result = schema.safeParse(req.body);
+    const result = schema.safeParse(req[source]);
 
     if (!result.success) {
       await deleteUploadedFile(req.file);
@@ -16,7 +16,13 @@ export const validate = (schema) => {
       });
     }
 
-    req.body = result.data;
+    if (source === "body") {
+      req.body = result.data;
+    } else if(source === "query") {
+      req.validatedQuery = result.data;
+    } else if (source === "params") {
+      req.validatedParams = result.data;
+    }
     next();
   };
 };
