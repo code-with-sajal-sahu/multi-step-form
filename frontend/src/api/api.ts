@@ -1,4 +1,10 @@
 import axios from "axios";
+export interface ApiResponse<T> {
+  success: boolean;
+  statusCode: number;
+  message: string;
+  data: T;
+}
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,

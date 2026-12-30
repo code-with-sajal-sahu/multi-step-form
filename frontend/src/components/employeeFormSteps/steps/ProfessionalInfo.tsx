@@ -8,7 +8,6 @@ import { FormInput, FormSelect } from "../../common/fields";
 const employmentOptions = [
   { label: "Fresher", value: "fresher" },
   { label: "Experienced", value: "experienced" },
-  { label: "Self Employed", value: "self-employed" },
 ];
 
 const departmentOptions = [
@@ -179,6 +178,7 @@ const ProfessionalInfo = () => {
                   designation: "",
                   startDate: "",
                   endDate: "",
+                  isCurrentlyWorking: false,
                 })
               }
               className="text-sm font-medium text-blue-600 hover:text-blue-700"

@@ -1,4 +1,4 @@
-import api from "@/api/api";
+import api, { type ApiResponse } from "@/api/api";
 import type { EmployeeDraftFormData } from "@/utils";
 
 export interface EmployeeDraftPayload {
@@ -19,12 +19,6 @@ export interface EmployeeDraftResponse {
 
 export interface EmployeeDraftDetails extends EmployeeDraftResponse {
   formData: EmployeeDraftFormData;
-}
-
-export interface ApiResponse<T> {
-  statusCode: number;
-  message: string;
-  data: T;
 }
 
 // Create a new draft

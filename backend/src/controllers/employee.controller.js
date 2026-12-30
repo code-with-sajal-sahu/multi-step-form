@@ -61,74 +61,26 @@ export const registerEmployee = asyncHandler(async (req, res) => {
 });
 
 // #region Get employees using find
-// export const getEmployees = asyncHandler(async (req, res) => {
-//   const { page, limit, sortBy, order } = req.validatedQuery;
-
-//   const filter = buildEmployeeFilter(req.validatedQuery);
-//   const sort = buildEmployeeSort(sortBy, order);
-//   const skip = (page - 1) * limit;
-//   const publicFields =
-//     "firstName lastName email phone gender employmentStatus department totalExperience createdAt";
-
-//   const [employees, totalEmployees] = await Promise.all([
-//     Employee.find(filter)
-//       .select(publicFields)
-//       .sort(sort)
-//       .skip(skip)
-//       .limit(limit)
-//       .lean(),
-//     Employee.countDocuments(filter),
-//   ]);
-
-//   const totalPages = Math.ceil(totalEmployees / limit);
-//   return res.status(200).json(
-//     new ApiResponse(200, "Employees fetched successfully", {
-//       employees,
-//       pagination: {
-//         totalEmployees,
-//         currentPage: page,
-//         totalPages,
-//         limit,
-//         hasNextPage: page < totalPages,
-//         hasPreviousPage: page > 1 && page <= totalPages,
-//       },
-//     }),
-//   );
-// });
-
-// #region Get employees using aggregation
 export const getEmployees = asyncHandler(async (req, res) => {
   const { page, limit, sortBy, order } = req.validatedQuery;
 
   const filter = buildEmployeeFilter(req.validatedQuery);
   const sort = buildEmployeeSort(sortBy, order);
   const skip = (page - 1) * limit;
-  const [employees, countResult] = await Promise.all([
-    Employee.aggregate([
-      { $match: filter },
-      { $sort: sort },
-      { $skip: skip },
-      { $limit: limit },
-      {
-        $project: {
-          firstName: 1,
-          lastName: 1,
-          email: 1,
-          phone: 1,
-          gender: 1,
-          employmentStatus: 1,
-          department: 1,
-          totalExperience: 1,
-          createdAt: 1,
-        },
-      },
-    ]),
-    Employee.aggregate([{ $match: filter }, { $count: "totalEmployees" }]),
+  const publicFields =
+    "firstName lastName email phone gender employmentStatus department totalExperience createdAt";
+
+  const [employees, totalEmployees] = await Promise.all([
+    Employee.find(filter)
+      .select(publicFields)
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Employee.countDocuments(filter),
   ]);
 
-  const totalEmployees = countResult[0]?.totalEmployees ?? 0;
   const totalPages = Math.ceil(totalEmployees / limit);
-
   return res.status(200).json(
     new ApiResponse(200, "Employees fetched successfully", {
       employees,
@@ -144,12 +96,66 @@ export const getEmployees = asyncHandler(async (req, res) => {
   );
 });
 
+// #region Get employees using aggregation
+// export const getEmployees = asyncHandler(async (req, res) => {
+//   const { page, limit, sortBy, order } = req.validatedQuery;
+
+//   const filter = buildEmployeeFilter(req.validatedQuery);
+//   const sort = buildEmployeeSort(sortBy, order);
+//   const skip = (page - 1) * limit;
+//   const [employees, countResult] = await Promise.all([
+//     Employee.aggregate([
+//       { $match: filter },
+//       { $sort: sort },
+//       { $skip: skip },
+//       { $limit: limit },
+//       {
+//         $project: {
+//           firstName: 1,
+//           lastName: 1,
+//           email: 1,
+//           phone: 1,
+//           gender: 1,
+//           employmentStatus: 1,
+//           department: 1,
+//           totalExperience: 1,
+//           createdAt: 1,
+//         },
+//       },
+//     ]),
+//     Employee.aggregate([{ $match: filter }, { $count: "totalEmployees" }]),
+//   ]);
+
+//   const totalEmployees = countResult[0]?.totalEmployees ?? 0;
+//   const totalPages = Math.ceil(totalEmployees / limit);
+
+//   return res.status(200).json(
+//     new ApiResponse(200, "Employees fetched successfully", {
+//       employees,
+//       pagination: {
+//         totalEmployees,
+//         currentPage: page,
+//         totalPages,
+//         limit,
+//         hasNextPage: page < totalPages,
+//         hasPreviousPage: page > 1 && page <= totalPages,
+//       },
+//     }),
+//   );
+// });
+
 export const getEmployeeById = asyncHandler(async (req, res) => {
   const { id } = req.validatedParams;
-
-  const employee = await Employee.findById(id)
-    .select("-terms -resume.storageKey -__v")
-    .lean();
+  // explicit allowlist projection prevents newly added sensitive database fields from accidentally appearing in API responses
+  const employeeFields = `
+  firstName lastName email phone dob gender
+  address country state city pincode
+  employmentStatus department totalExperience
+  education experience skills portfolioUrl bio
+  resume.originalName resume.mimeType resume.size
+  emailNotifications createdAt updatedAt
+  `;
+  const employee = await Employee.findById(id).select(employeeFields).lean();
   if (!employee) {
     throw new ApiError(404, "Employee not found");
   }
