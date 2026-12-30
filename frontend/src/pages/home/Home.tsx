@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { checkServerHealth } from "@/services/health.service";
+import { Link } from "react-router-dom";
 
 const Home = () => {
   const {
@@ -45,6 +46,15 @@ const Home = () => {
               </p>
             </div>
           )}
+
+          <div className="flex flex-col gap-4">
+            <Link to="/employees" className="bg-blue-50 cursor-pointer text-blue-500 hover:text-blue-700 border rounded p-2 ">
+              Employees List (State Based Filtering)
+            </Link>
+            <Link to="/employees-query-based" className="bg-blue-50 cursor-pointer text-blue-500 hover:text-blue-700 border rounded p-2">
+              Employees List (Query Based Filtering)
+            </Link>
+          </div>
         </div>
       </div>
     </div>
