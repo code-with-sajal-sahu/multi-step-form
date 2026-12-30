@@ -1,6 +1,8 @@
 import { Router } from "express";
 
 import {
+  exportEmployees,
+  exportEmployeesCsv,
   getEmployeeById,
   getEmployees,
   getEmployeesWithCursor,
@@ -34,6 +36,16 @@ router.get(
   "/cursor",
   validate(employeeCursorQuerySchema, "query"),
   getEmployeesWithCursor,
+);
+router.get(
+  "/export-excel",
+  validate(employeeQuerySchema, "query"),
+  exportEmployees,
+);
+router.get(
+  "/export-csv",
+  validate(employeeQuerySchema, "query"),
+  exportEmployeesCsv,
 );
 router.get("/:id", validate(employeeIdSchema, "params"), getEmployeeById);
 

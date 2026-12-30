@@ -1,6 +1,14 @@
 import mongoose from "mongoose";
 import { z } from "zod";
 
+function isValidIsoDate(value) {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
+}
+
+
 const educationSchema = z.object({
   degree: z.string().trim().min(1, "Degree is required").max(100),
   university: z.string().trim().min(1, "University is required").max(150),
@@ -181,6 +189,11 @@ export const employeeDraftUpdateSchema = z
 
 const positiveInteger = (fallback, max = Number.MAX_SAFE_INTEGER) =>
   z.coerce.number().int().positive().max(max).default(fallback);
+const nonNegativeNumber = z
+  .string()
+  .trim()
+  .min(1)
+  .pipe(z.coerce.number().nonnegative());
 
 export const employeeQuerySchema = z
   .object({
@@ -189,6 +202,18 @@ export const employeeQuerySchema = z
     search: z.string().trim().max(150).default(""),
     department: z.string().trim().min(1).max(150).optional(),
     employmentStatus: z.enum(["fresher", "experienced"]).optional(),
+    minExperience: nonNegativeNumber.optional(),
+    maxExperience: nonNegativeNumber.optional(),
+    createdFrom: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must use YYYY-MM-DD format")
+      .refine(isValidIsoDate, "Date must be a valid calendar date")
+      .optional(),
+    createdTo: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must use YYYY-MM-DD format")
+      .refine(isValidIsoDate, "Date must be a valid calendar date")
+      .optional(),
     sortBy: z
       .enum([
         "firstName",
@@ -202,6 +227,30 @@ export const employeeQuerySchema = z
       .default("createdAt"),
     order: z.enum(["asc", "desc"]).default("desc"),
   })
+  .superRefine((data, ctx) => {
+    if (
+      data.minExperience !== undefined &&
+      data.maxExperience !== undefined &&
+      data.minExperience > data.maxExperience
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["minExperience"],
+        message: "minExperience must not exceed maxExperience",
+      });
+    }
+    if (
+      data.createdFrom &&
+      data.createdTo &&
+      data.createdFrom > data.createdTo
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["createdFrom"],
+        message: "createdFrom must not be later than createdTo",
+      });
+    }
+  })
   .strict();
 
 export const employeeIdSchema = z
@@ -209,14 +258,14 @@ export const employeeIdSchema = z
     id: z
       .string()
       .refine((value) => mongoose.isObjectIdOrHexString(value), {
-        message: "Invalid employee ID",
-      }),
+      message: "Invalid employee ID",
+    }),
   })
   .strict();
 
 export const employeeCursorQuerySchema = z
   .object({
-    limit: z.coerce.number().int().positive().max(100).default(10),
+    limit: positiveInteger(10, 100),
     cursor: z.string().min(1).max(500).optional(),
     search: z.string().trim().max(150).default(""),
     department: z.string().trim().min(1).max(150).optional(),
