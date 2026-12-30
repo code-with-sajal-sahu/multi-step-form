@@ -5,8 +5,11 @@ import RouteErrorPage from "@/components/RouteErrorPage";
 
 const Home = lazy(() => import("@/pages/home/Home"));
 const EmployeesList = lazy(() => import("@/pages/employees/EmployeesList"));
+const EmployeeListSearchParams = lazy(
+  () => import("@/pages/employees/EmployeeListSearchParams"),
+);
 const EmployeeForm = lazy(() => import("@/pages/employees/EmployeeForm"));
-const EmployeeView = lazy(() => import("@/pages/employees/EmployeeView"));
+const EmployeeDetails = lazy(() => import("@/pages/employees/EmployeeDetails"));
 const FieldPlayground = lazy(
   () => import("@/pages/fieldPlayground/FieldPlayground"),
 );
@@ -17,8 +20,9 @@ const routes = createBrowserRouter([
     children: [
       { index: true, element: <Home /> },
       { path: "/employees", element: <EmployeesList /> },
+      { path: "/employees-query-based", element: <EmployeeListSearchParams /> },
       { path: "/employees/new", element: <EmployeeForm /> },
-      { path: "/employees/:id", element: <EmployeeView /> },
+      { path: "/employees/:id", element: <EmployeeDetails /> },
       { path: "/field-playground", element: <FieldPlayground /> },
     ],
   },
