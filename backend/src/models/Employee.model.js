@@ -23,7 +23,6 @@ const employeeSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      index: true,
     },
     phone: {
       type: String,
@@ -102,10 +101,16 @@ const employeeSchema = new mongoose.Schema(
 
     // Documents
     resume: {
-      originalName: String,
-      storageKey: String,
-      mimeType: String,
-      size: Number,
+      type: new mongoose.Schema(
+        {
+          originalName: String,
+          storageKey: String,
+          mimeType: String,
+          size: Number,
+        },
+        { _id: false },
+      ),
+      default: undefined,
     },
 
     // Account & Preferences
@@ -131,6 +136,10 @@ const employeeSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+employeeSchema.index({ department: 1 });
+employeeSchema.index({ employmentStatus: 1 });
+employeeSchema.index({ createdAt: -1 });
 
 // Hash password before saving
 // employeeSchema.pre("save", async function () {

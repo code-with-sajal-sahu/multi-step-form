@@ -1,42 +1,22 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { checkServerHealth } from "@/services/health.service";
-
-interface ServerStatus {
-  success: boolean;
-  message: string;
-}
+import { Link } from "react-router-dom";
 
 const Home = () => {
-  const [serverStatus, setServerStatus] = useState<ServerStatus | null>(null);
-
-  const [loading, setLoading] = useState(true);
-
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchServerStatus = async () => {
-      try {
-        const response = await checkServerHealth();
-
-        setServerStatus(response);
-      } catch (error) {
-        console.error(error);
-
-        setError("Unable to connect with backend");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchServerStatus();
-  }, []);
+  const {
+    data: serverStatus,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["server-health"],
+    queryFn: ({ signal }) => checkServerHealth(signal),
+  });
 
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
       <div className="w-full max-w-lg bg-white p-8 rounded-xl shadow-lg">
-        <h1 className="text-2xl font-bold text-slate-800">
-          Multi-Step Form
-        </h1>
+        <h1 className="text-2xl font-bold text-slate-800">Multi-Step Form</h1>
 
         <p className="mt-2 text-slate-500">MERN Stack Project</p>
 
@@ -45,11 +25,15 @@ const Home = () => {
             Backend Connection Status
           </h2>
 
-          {loading && (
+          {isLoading && (
             <p className="mt-3 text-blue-600">Connecting to backend...</p>
           )}
 
-          {error && <p className="mt-3 text-red-600">{error}</p>}
+          {isError && (
+            <p className="mt-3 text-red-600">
+              {error.message || "Unable to connect with backend"}
+            </p>
+          )}
 
           {serverStatus && (
             <div className="mt-3">
@@ -62,6 +46,15 @@ const Home = () => {
               </p>
             </div>
           )}
+
+          <div className="flex flex-col gap-4">
+            <Link to="/employees" className="bg-blue-50 cursor-pointer text-blue-500 hover:text-blue-700 border rounded p-2 ">
+              Employees List (State Based Filtering)
+            </Link>
+            <Link to="/employees-query-based" className="bg-blue-50 cursor-pointer text-blue-500 hover:text-blue-700 border rounded p-2">
+              Employees List (Query Based Filtering)
+            </Link>
+          </div>
         </div>
       </div>
     </div>

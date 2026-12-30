@@ -1,7 +1,7 @@
-
 import multer from "multer";
 import ApiError from "../utils/ApiError.js";
-
+import { env } from "../config/env.config.js";
+const isProduction = env.NODE_ENV === "production";
 export const errorHandler = (err, req, res, next) => {
   let error = err;
 
@@ -24,10 +24,7 @@ export const errorHandler = (err, req, res, next) => {
   if (err.code === 11000) {
     const field = Object.keys(err.keyValue || {})[0];
 
-    error = new ApiError(
-      409,
-      `${field || "Value"} already exists`
-    );
+    error = new ApiError(409, `${field || "Value"} already exists`);
   }
 
   const statusCode = error.statusCode || 500;
@@ -39,9 +36,9 @@ export const errorHandler = (err, req, res, next) => {
   return res.status(statusCode).json({
     success: false,
     message:
-      statusCode === 500
+      statusCode === 500 || isProduction
         ? "Internal server error"
         : error.message,
-    errors: error.errors || null,
+    errors: !isProduction ? error.errors || null : undefined,
   });
 };

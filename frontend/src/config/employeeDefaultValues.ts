@@ -17,7 +17,7 @@ export const employeeDefaultValues: DefaultValues<EmployeeFormData> = {
 
   employmentStatus: "",
   department: "",
-  totalExperience: "",
+  totalExperience: undefined,
 
   education: [
     {
